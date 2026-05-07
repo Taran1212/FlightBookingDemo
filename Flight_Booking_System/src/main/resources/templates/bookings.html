@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Bookings — Flight Booking System</title>
+  <link rel="stylesheet" th:href="@{/css/style.css}"/>
+</head>
+<body>
+<div id="toast-container"></div>
+<nav class="navbar">
+  <a class="navbar-brand" th:href="@{/ui}"><div class="logo-icon">✈️</div><span>FlightBook</span></a>
+  <ul class="navbar-nav">
+    <li><a th:href="@{/ui}">🏠 Dashboard</a></li>
+    <li><a th:href="@{/ui/auth}">🔐 Auth</a></li>
+    <li><a th:href="@{/ui/flights}">🛫 Flights</a></li>
+    <li><a th:href="@{/ui/bookings}" class="active">📋 Bookings</a></li>
+    <li><a th:href="@{/ui/payment}">💳 Payment</a></li>
+  </ul>
+</nav>
+
+<div class="page-wrapper">
+  <h1 class="page-title">Create Booking</h1>
+  <p class="page-subtitle">Book a flight with one or more passengers. Requires a valid JWT token.</p>
+
+  <div class="two-col">
+    <div class="card">
+      <div class="card-title">
+        <span class="icon">📋</span> New Booking
+        <code style="font-size:0.78rem;color:var(--accent2);margin-left:auto;">POST /api/booking/create</code>
+      </div>
+      <form id="booking-form" onsubmit="createBooking(event)">
+        <div class="two-col" style="gap:0.75rem;">
+          <div class="form-group mb-0">
+            <label for="bk-date">Booking Date</label>
+            <input id="bk-date" type="date" required/>
+          </div>
+          <div class="form-group mb-0">
+            <label for="bk-flight">Flight ID</label>
+            <input id="bk-flight" type="number" min="1" placeholder="e.g. 1" required/>
+          </div>
+        </div>
+        <div style="margin-top:1.25rem;">
+          <div class="flex items-center gap-2" style="margin-bottom:0.75rem;">
+            <span style="font-size:0.82rem;font-weight:600;color:var(--text-muted);">PASSENGERS</span>
+            <button type="button" class="btn btn-outline btn-sm" onclick="addPassenger()">+ Add Passenger</button>
+          </div>
+          <div id="passengers-container"></div>
+        </div>
+        <button id="bk-btn" type="submit" class="btn btn-success w-full" style="margin-top:1rem;">✅ Create Booking</button>
+      </form>
+      <div id="booking-response" class="response-box mt-1"></div>
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:1.25rem;">
+      <div class="card">
+        <div class="card-title"><span class="icon">ℹ️</span> How to Book</div>
+        <ol style="padding-left:1.2rem;display:flex;flex-direction:column;gap:0.5rem;">
+          <li class="text-sm" style="color:var(--text-muted);">Login on the <a href="/ui/auth" style="color:var(--accent2);">Auth page</a> first.</li>
+          <li class="text-sm" style="color:var(--text-muted);">Get a Flight ID from the <a href="/ui/flights" style="color:var(--accent2);">Flights page</a>.</li>
+          <li class="text-sm" style="color:var(--text-muted);">Add at least one passenger with name, age, and seat.</li>
+          <li class="text-sm" style="color:var(--text-muted);">Submit and note the <strong style="color:#fff;">Booking ID</strong> for payment.</li>
+        </ol>
+      </div>
+      <div class="card">
+        <div class="card-title"><span class="icon">📄</span> Payload Preview</div>
+        <pre id="payload-preview" style="background:#0d1117;border:1px solid var(--border);border-radius:8px;padding:1rem;font-size:0.78rem;color:#7ee787;overflow-x:auto;white-space:pre-wrap;"></pre>
+      </div>
+      <div class="card">
+        <div class="card-title"><span class="icon">🔐</span> Auth Status</div>
+        <div id="auth-status" class="text-sm text-muted">Checking…</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  let pCount = 0;
+  const getToken = () => localStorage.getItem('jwt') || '';
+  const authHdr  = () => ({ 'Content-Type': 'application/json', ...(getToken() ? { 'Authorization': 'Bearer ' + getToken() } : {}) });
+
+  function showToast(msg, type='info') {
+    const c = document.getElementById('toast-container');
+    const t = document.createElement('div');
+    t.className = `toast ${type}`; t.textContent = msg;
+    c.appendChild(t); setTimeout(() => t.remove(), 4000);
+  }
+
+  function showResponse(id, data, ok) {
+    const el = document.getElementById(id);
+    el.textContent = typeof data === 'string' ? data : JSON.stringify(data, null, 2);
+    el.className = 'response-box visible';
+    el.style.color = ok ? '#7ee787' : '#f87171';
+  }
+
+  function addPassenger() {
+    pCount++;
+    const n = pCount;
+    const wrap = document.getElementById('passengers-container');
+    const div = document.createElement('div');
+    div.className = 'passenger-entry'; div.id = `p-${n}`;
+    div.innerHTML = `
+      <div style="font-size:0.78rem;font-weight:600;color:var(--text-muted);margin-bottom:0.6rem;">PASSENGER ${n}</div>
+      <div class="passenger-fields">
+        <div class="form-group mb-0"><label>Name</label><input type="text" class="p-name" placeholder="Full Name" required/></div>
+        <div class="form-group mb-0"><label>Age</label><input type="number" class="p-age" min="1" placeholder="25" required/></div>
+        <div class="form-group mb-0"><label>Seat #</label><input type="text" class="p-seat" placeholder="12A" required/></div>
+      </div>
+      ${n > 1 ? `<button type="button" class="btn btn-danger btn-sm remove-passenger" onclick="document.getElementById('p-${n}').remove();updatePreview()">✕ Remove</button>` : ''}`;
+    wrap.appendChild(div);
+    updatePreview();
+  }
+
+  function getPassengers() {
+    return Array.from(document.querySelectorAll('.passenger-entry')).map(e => ({
+      name: e.querySelector('.p-name').value,
+      age:  parseInt(e.querySelector('.p-age').value) || 0,
+      seatNumber: e.querySelector('.p-seat').value
+    }));
+  }
+
+  function updatePreview() {
+    document.getElementById('payload-preview').textContent = JSON.stringify({
+      bookingDate: document.getElementById('bk-date').value || 'YYYY-MM-DD',
+      flight_id:   parseInt(document.getElementById('bk-flight').value) || 1,
+      passengerList: getPassengers()
+    }, null, 2);
+  }
+
+  async function createBooking(e) {
+    e.preventDefault();
+    const btn = document.getElementById('bk-btn');
+    btn.disabled = true; btn.innerHTML = '<span class="spinner"></span> Creating…';
+    const payload = { bookingDate: document.getElementById('bk-date').value, flight_id: parseInt(document.getElementById('bk-flight').value), passengerList: getPassengers() };
+    try {
+      const res  = await fetch('/api/booking/create', { method:'POST', headers: authHdr(), body: JSON.stringify(payload) });
+      const text = await res.text();
+      let data; try { data = JSON.parse(text); } catch { data = text || 'Booking created successfully'; }
+      showResponse('booking-response', data, res.ok);
+      showToast(res.ok ? 'Booking created! Note the Booking ID.' : 'Booking failed', res.ok ? 'success' : 'error');
+    } catch(err) {
+      showResponse('booking-response', 'Network error: ' + err.message, false);
+    } finally {
+      btn.disabled = false; btn.innerHTML = '✅ Create Booking';
+    }
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    addPassenger();
+    ['bk-date','bk-flight'].forEach(id => document.getElementById(id).addEventListener('input', updatePreview));
+    document.getElementById('passengers-container').addEventListener('input', updatePreview);
+    const t = getToken();
+    document.getElementById('auth-status').innerHTML = t
+      ? '<span style="color:var(--success);">✅ JWT token present — ready to book</span>'
+      : '❌ No JWT found. <a href="/ui/auth" style="color:var(--accent2);">Login first →</a>';
+  });
+</script>
+</body>
+</html>

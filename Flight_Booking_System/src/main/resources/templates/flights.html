@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Flights — Flight Booking System</title>
+  <meta name="description" content="Manage flights — add, update, delete, search and list all flights"/>
+  <link rel="stylesheet" th:href="@{/css/style.css}"/>
+</head>
+<body>
+
+<div id="toast-container"></div>
+
+<nav class="navbar">
+  <a class="navbar-brand" th:href="@{/ui}">
+    <div class="logo-icon">✈️</div>
+    <span>FlightBook</span>
+  </a>
+  <ul class="navbar-nav">
+    <li><a th:href="@{/ui}">🏠 Dashboard</a></li>
+    <li><a th:href="@{/ui/auth}">🔐 Auth</a></li>
+    <li><a th:href="@{/ui/flights}" class="active">🛫 Flights</a></li>
+    <li><a th:href="@{/ui/bookings}">📋 Bookings</a></li>
+    <li><a th:href="@{/ui/payment}">💳 Payment</a></li>
+  </ul>
+</nav>
+
+<div class="page-wrapper">
+  <h1 class="page-title">Flight Management</h1>
+  <p class="page-subtitle">Add, update, delete and search flights via the REST API.</p>
+
+  <!-- All Flights -->
+  <div class="card">
+    <div class="card-title">
+      <span class="icon">📋</span> All Flights
+      <code style="font-size:0.78rem;color:var(--accent2);margin-left:auto;">GET /api/getAllFlights</code>
+      <button class="btn btn-outline btn-sm" onclick="loadFlights()">🔄 Refresh</button>
+    </div>
+    <div id="flights-loading" class="text-muted text-sm" style="display:none;">Loading flights…</div>
+    <div class="table-wrap">
+      <table id="flights-table">
+        <thead>
+          <tr>
+            <th>ID</th><th>Flight #</th><th>From</th><th>To</th>
+            <th>Departure</th><th>Arrival</th><th>Total Seats</th><th>Available</th><th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="flights-tbody">
+          <tr><td colspan="9" class="text-muted" style="text-align:center;padding:2rem;">Click Refresh to load flights</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Search + Add -->
+  <div class="two-col section-gap">
+
+    <!-- Search -->
+    <div class="card">
+      <div class="card-title"><span class="icon">🔍</span> Search Flights
+        <code style="font-size:0.78rem;color:var(--accent2);margin-left:auto;">GET /api/searchFlight</code>
+      </div>
+      <form onsubmit="searchFlights(event)">
+        <div class="form-group">
+          <label for="src">Source City</label>
+          <input id="src" type="text" placeholder="e.g. Delhi" required/>
+        </div>
+        <div class="form-group">
+          <label for="dst">Destination City</label>
+          <input id="dst" type="text" placeholder="e.g. Mumbai" required/>
+        </div>
+        <button type="submit" class="btn btn-primary w-full">🔍 Search</button>
+      </form>
+      <div id="search-response" class="response-box mt-1"></div>
+    </div>
+
+    <!-- Add Flight -->
+    <div class="card">
+      <div class="card-title"><span class="icon">➕</span> Add Flight
+        <code style="font-size:0.78rem;color:var(--accent2);margin-left:auto;">POST /api/addFlight</code>
+      </div>
+      <form onsubmit="addFlight(event)">
+        <div class="form-group">
+          <label for="af-num">Flight Number</label>
+          <input id="af-num" type="text" placeholder="AI-202" required/>
+        </div>
+        <div class="two-col" style="gap:0.75rem;">
+          <div class="form-group mb-0">
+            <label for="af-src">Source</label>
+            <input id="af-src" type="text" placeholder="Delhi" required/>
+          </div>
+          <div class="form-group mb-0">
+            <label for="af-dst">Destination</label>
+            <input id="af-dst" type="text" placeholder="Mumbai" required/>
+          </div>
+        </div>
+        <div class="two-col" style="gap:0.75rem;margin-top:0.75rem;">
+          <div class="form-group mb-0">
+            <label for="af-dep">Departure</label>
+            <input id="af-dep" type="datetime-local" required/>
+          </div>
+          <div class="form-group mb-0">
+            <label for="af-arr">Arrival</label>
+            <input id="af-arr" type="datetime-local" required/>
+          </div>
+        </div>
+        <div class="two-col" style="gap:0.75rem;margin-top:0.75rem;">
+          <div class="form-group mb-0">
+            <label for="af-total">Total Seats</label>
+            <input id="af-total" type="number" min="1" placeholder="180" required/>
+          </div>
+          <div class="form-group mb-0">
+            <label for="af-avail">Available</label>
+            <input id="af-avail" type="number" min="1" placeholder="150" required/>
+          </div>
+        </div>
+        <button type="submit" class="btn btn-success w-full" style="margin-top:1rem;">➕ Add Flight</button>
+      </form>
+      <div id="add-response" class="response-box mt-1"></div>
+    </div>
+
+  </div>
+
+  <!-- Update + Delete -->
+  <div class="two-col section-gap">
+
+    <!-- Update Flight -->
+    <div class="card">
+      <div class="card-title"><span class="icon">✏️</span> Update Flight
+        <code style="font-size:0.78rem;color:var(--accent2);margin-left:auto;">PUT /api/updateFlight</code>
+      </div>
+      <form onsubmit="updateFlight(event)">
+        <div class="form-group">
+          <label for="uf-num">Flight Number (identifies the record)</label>
+          <input id="uf-num" type="text" placeholder="AI-202" required/>
+        </div>
+        <div class="two-col" style="gap:0.75rem;">
+          <div class="form-group mb-0">
+            <label for="uf-src">Source</label>
+            <input id="uf-src" type="text" placeholder="Delhi" required/>
+          </div>
+          <div class="form-group mb-0">
+            <label for="uf-dst">Destination</label>
+            <input id="uf-dst" type="text" placeholder="Mumbai" required/>
+          </div>
+        </div>
+        <div class="two-col" style="gap:0.75rem;margin-top:0.75rem;">
+          <div class="form-group mb-0">
+            <label for="uf-dep">Departure</label>
+            <input id="uf-dep" type="datetime-local" required/>
+          </div>
+          <div class="form-group mb-0">
+            <label for="uf-arr">Arrival</label>
+            <input id="uf-arr" type="datetime-local" required/>
+          </div>
+        </div>
+        <div class="two-col" style="gap:0.75rem;margin-top:0.75rem;">
+          <div class="form-group mb-0">
+            <label for="uf-total">Total Seats</label>
+            <input id="uf-total" type="number" min="1" placeholder="180" required/>
+          </div>
+          <div class="form-group mb-0">
+            <label for="uf-avail">Available</label>
+            <input id="uf-avail" type="number" min="1" placeholder="150" required/>
+          </div>
+        </div>
+        <button type="submit" class="btn btn-primary w-full" style="margin-top:1rem;">✏️ Update Flight</button>
+      </form>
+      <div id="update-response" class="response-box mt-1"></div>
+    </div>
+
+    <!-- Delete Flight -->
+    <div class="card">
+      <div class="card-title"><span class="icon">🗑</span> Delete Flight
+        <code style="font-size:0.78rem;color:var(--accent2);margin-left:auto;">DELETE /api/deleteFlight/{id}</code>
+      </div>
+      <form onsubmit="deleteFlight(event)">
+        <div class="form-group">
+          <label for="del-id">Flight ID</label>
+          <input id="del-id" type="number" min="1" placeholder="Enter flight ID to delete" required/>
+        </div>
+        <div style="background:rgba(239,68,68,0.08);border:1px solid rgba(239,68,68,0.2);border-radius:8px;padding:0.75rem;margin-bottom:1rem;">
+          <p class="text-sm" style="color:#fca5a5;">⚠️ This action is irreversible. The flight and all its associated data will be permanently removed.</p>
+        </div>
+        <button type="submit" class="btn btn-danger w-full">🗑 Delete Flight</button>
+      </form>
+      <div id="delete-response" class="response-box mt-1"></div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+  function getToken() { return localStorage.getItem('jwt') || ''; }
+
+  function authHeaders() {
+    const t = getToken();
+    return { 'Content-Type': 'application/json', ...(t ? { 'Authorization': 'Bearer ' + t } : {}) };
+  }
+
+  function showToast(msg, type = 'info') {
+    const c = document.getElementById('toast-container');
+    const t = document.createElement('div');
+    t.className = `toast ${type}`;
+    t.textContent = msg;
+    c.appendChild(t);
+    setTimeout(() => t.remove(), 4000);
+  }
+
+  function showResponse(elId, data, ok) {
+    const el = document.getElementById(elId);
+    el.textContent = typeof data === 'string' ? data : JSON.stringify(data, null, 2);
+    el.className = 'response-box visible';
+    el.style.color = ok ? '#7ee787' : '#f87171';
+  }
+
+  function fmt(dt) { return dt ? dt.replace('T', ' ') : '—'; }
+
+  function renderFlights(flights) {
+    const tbody = document.getElementById('flights-tbody');
+    if (!flights || flights.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="9" class="text-muted" style="text-align:center;padding:2rem;">No flights found</td></tr>';
+      return;
+    }
+    tbody.innerHTML = flights.map(f => `
+      <tr>
+        <td><span class="badge badge-info">${f.id ?? '—'}</span></td>
+        <td><strong>${f.flightNumber ?? '—'}</strong></td>
+        <td>${f.source ?? '—'}</td>
+        <td>${f.destination ?? '—'}</td>
+        <td class="font-mono" style="font-size:0.8rem;">${fmt(f.departureTime)}</td>
+        <td class="font-mono" style="font-size:0.8rem;">${fmt(f.arrivalTime)}</td>
+        <td>${f.totalSeats ?? '—'}</td>
+        <td><span class="badge ${f.availableSeats > 0 ? 'badge-success' : 'badge-danger'}">${f.availableSeats ?? '—'}</span></td>
+        <td>
+          <button class="btn btn-danger btn-sm" onclick="quickDelete(${f.id})">🗑</button>
+        </td>
+      </tr>
+    `).join('');
+  }
+
+  async function loadFlights() {
+    document.getElementById('flights-loading').style.display = 'block';
+    try {
+      const res = await fetch('/api/getAllFlights', { headers: authHeaders() });
+      const data = await res.json().catch(() => []);
+      renderFlights(data);
+      if (res.ok) showToast(`Loaded ${data.length} flight(s)`, 'success');
+      else showToast('Failed to load flights — check JWT', 'error');
+    } catch (err) {
+      showToast('Network error: ' + err.message, 'error');
+    } finally {
+      document.getElementById('flights-loading').style.display = 'none';
+    }
+  }
+
+  async function searchFlights(e) {
+    e.preventDefault();
+    const src = document.getElementById('src').value;
+    const dst = document.getElementById('dst').value;
+    try {
+      const res  = await fetch(`/api/searchFlight?source=${encodeURIComponent(src)}&destination=${encodeURIComponent(dst)}`, { headers: authHeaders() });
+      const data = await res.json().catch(() => res.text());
+      showResponse('search-response', data, res.ok);
+      if (res.ok) showToast(`Found ${data.length} result(s)`, 'success');
+      else showToast('Search failed', 'error');
+    } catch (err) {
+      showResponse('search-response', 'Network error: ' + err.message, false);
+    }
+  }
+
+  function buildFlightPayload(prefix) {
+    const val = id => document.getElementById(prefix + id).value;
+    return {
+      flightNumber:  val('num'),
+      source:        val('src'),
+      destination:   val('dst'),
+      departureTime: val('dep') + ':00',
+      arrivalTime:   val('arr') + ':00',
+      totalSeats:    parseInt(val('total')),
+      availableSeats:parseInt(val('avail'))
+    };
+  }
+
+  async function addFlight(e) {
+    e.preventDefault();
+    try {
+      const res = await fetch('/api/addFlight', {
+        method: 'POST', headers: authHeaders(),
+        body: JSON.stringify(buildFlightPayload('af-'))
+      });
+      const ok = res.ok;
+      const data = await res.json().catch(() => res.text().then(t => t || 'Flight added successfully'));
+      showResponse('add-response', data, ok);
+      if (ok) { showToast('Flight added!', 'success'); loadFlights(); }
+      else showToast('Failed to add flight', 'error');
+    } catch (err) {
+      showResponse('add-response', 'Network error: ' + err.message, false);
+    }
+  }
+
+  async function updateFlight(e) {
+    e.preventDefault();
+    try {
+      const res = await fetch('/api/updateFlight', {
+        method: 'PUT', headers: authHeaders(),
+        body: JSON.stringify(buildFlightPayload('uf-'))
+      });
+      const data = await res.json().catch(() => res.text());
+      showResponse('update-response', data, res.ok);
+      if (res.ok) { showToast('Flight updated!', 'success'); loadFlights(); }
+      else showToast('Update failed', 'error');
+    } catch (err) {
+      showResponse('update-response', 'Network error: ' + err.message, false);
+    }
+  }
+
+  async function deleteFlight(e) {
+    e.preventDefault();
+    const id = document.getElementById('del-id').value;
+    await doDelete(id, 'delete-response');
+  }
+
+  async function quickDelete(id) {
+    if (!confirm(`Delete flight ID ${id}?`)) return;
+    await doDelete(id, null);
+  }
+
+  async function doDelete(id, responseElId) {
+    try {
+      const res  = await fetch(`/api/deleteFlight/${id}`, { method: 'DELETE', headers: authHeaders() });
+      const data = await res.json().catch(() => res.text());
+      if (responseElId) showResponse(responseElId, data, res.ok);
+      if (res.ok) { showToast('Flight deleted!', 'success'); loadFlights(); }
+      else showToast('Delete failed', 'error');
+    } catch (err) {
+      if (responseElId) showResponse(responseElId, 'Network error: ' + err.message, false);
+      showToast('Network error', 'error');
+    }
+  }
+
+  // Auto-load on page ready
+  window.addEventListener('load', loadFlights);
+</script>
+</body>
+</html>

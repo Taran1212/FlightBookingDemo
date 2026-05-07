@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Payment — Flight Booking System</title>
+  <meta name="description" content="Process payment for a flight booking"/>
+  <link rel="stylesheet" th:href="@{/css/style.css}"/>
+</head>
+<body>
+
+<div id="toast-container"></div>
+
+<nav class="navbar">
+  <a class="navbar-brand" th:href="@{/ui}">
+    <div class="logo-icon">✈️</div>
+    <span>FlightBook</span>
+  </a>
+  <ul class="navbar-nav">
+    <li><a th:href="@{/ui}">🏠 Dashboard</a></li>
+    <li><a th:href="@{/ui/auth}">🔐 Auth</a></li>
+    <li><a th:href="@{/ui/flights}">🛫 Flights</a></li>
+    <li><a th:href="@{/ui/bookings}">📋 Bookings</a></li>
+    <li><a th:href="@{/ui/payment}" class="active">💳 Payment</a></li>
+  </ul>
+</nav>
+
+<div class="page-wrapper">
+  <h1 class="page-title">Payment & Ticket</h1>
+  <p class="page-subtitle">Process a simulated payment for your booking to receive your electronic ticket.</p>
+
+  <div class="two-col">
+
+    <!-- Payment form -->
+    <div class="card">
+      <div class="card-title">
+        <span class="icon">💳</span> Process Payment
+        <code style="font-size:0.78rem;color:var(--accent2);margin-left:auto;">POST /api/payment/make</code>
+      </div>
+
+      <form id="payment-form" onsubmit="makePayment(event)">
+        <div class="form-group">
+          <label for="pay-booking-id">Booking ID</label>
+          <input id="pay-booking-id" type="number" min="1" placeholder="Enter your booking ID" required/>
+          <p class="text-sm text-muted mt-1">Get this after creating a booking on the Bookings page.</p>
+        </div>
+
+        <div class="form-group">
+          <label for="pay-amount">Amount ($)</label>
+          <input id="pay-amount" type="number" min="1" placeholder="e.g. 500" required/>
+        </div>
+
+        <div style="background:rgba(99,102,241,0.05);border:1px solid rgba(99,102,241,0.15);border-radius:8px;padding:1rem;margin-bottom:1.5rem;">
+          <h4 style="font-size:0.85rem;margin-bottom:0.4rem;color:var(--accent2);">Simulation Mode</h4>
+          <p class="text-sm" style="color:var(--text-muted);">This is a simulated payment gateway. Any valid booking ID and amount will trigger the ticket generation process via the ActiveMQ notification system.</p>
+        </div>
+
+        <button id="pay-btn" type="submit" class="btn btn-primary w-full">
+          💳 Confirm & Pay
+        </button>
+      </form>
+
+      <div id="payment-response" class="response-box mt-1"></div>
+    </div>
+
+    <!-- Ticket display -->
+    <div id="ticket-area" style="display:none;">
+      <div class="card" style="border: 1px dashed var(--accent); background: linear-gradient(135deg, var(--surface) 0%, #0f172a 100%);">
+        <div class="card-title" style="color:var(--accent2); border-bottom:1px solid var(--border); padding-bottom:0.75rem; margin-bottom:1.25rem;">
+          <span class="icon">🎫</span> YOUR ELECTRONIC TICKET
+        </div>
+
+        <div style="display:flex; justify-content:space-between; margin-bottom:1.5rem;">
+          <div>
+            <div class="text-muted" style="font-size:0.7rem; text-transform:uppercase; letter-spacing:0.05em;">Passenger Name</div>
+            <div id="tk-name" style="font-size:1.1rem; font-weight:700;">—</div>
+          </div>
+          <div style="text-align:right;">
+            <div class="text-muted" style="font-size:0.7rem; text-transform:uppercase; letter-spacing:0.05em;">Seat</div>
+            <div id="tk-seat" style="font-size:1.1rem; font-weight:700; color:var(--accent2);">—</div>
+          </div>
+        </div>
+
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem; margin-bottom:1.5rem;">
+          <div>
+            <div class="text-muted" style="font-size:0.7rem; text-transform:uppercase; letter-spacing:0.05em;">Flight Number</div>
+            <div id="tk-flight" style="font-weight:600;">—</div>
+          </div>
+          <div>
+            <div class="text-muted" style="font-size:0.7rem; text-transform:uppercase; letter-spacing:0.05em;">Payment Status</div>
+            <div id="tk-status"><span class="badge badge-success">PAID</span></div>
+          </div>
+        </div>
+
+        <div style="border-top:1px dashed var(--border); padding-top:1rem; display:flex; justify-content:space-between; align-items:center;">
+          <div>
+            <div class="text-muted" style="font-size:0.7rem; text-transform:uppercase; letter-spacing:0.05em;">Ticket ID</div>
+            <div id="tk-id" class="font-mono" style="font-size:0.8rem; color:var(--text-muted);">#—</div>
+          </div>
+          <div style="background:#fff; padding:4px; border-radius:4px; width:40px; height:40px; display:flex; align-items:center; justify-content:center; font-size:1.5rem;">
+            📱
+          </div>
+        </div>
+      </div>
+
+      <div class="card mt-1" style="padding:1rem;">
+        <p class="text-sm" style="color:var(--text-muted);">
+          ✨ <strong>Note:</strong> In the background, a notification has been sent via <code>ActiveMQ</code> to the <code>NotificationConsumer</code>.
+        </p>
+      </div>
+    </div>
+
+    <!-- Empty state for ticket -->
+    <div id="ticket-empty" class="flex items-center justify-center card" style="height:100%; min-height:300px; border: 1px dashed var(--border); background:transparent;">
+       <div style="text-align:center;">
+         <div style="font-size:3rem; margin-bottom:1rem; opacity:0.3;">🎫</div>
+         <p class="text-muted">Process a payment to see your ticket here</p>
+       </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+  function getToken() { return localStorage.getItem('jwt') || ''; }
+  function authHeaders() {
+    const t = getToken();
+    return { 'Content-Type': 'application/json', ...(t ? { 'Authorization': 'Bearer ' + t } : {}) };
+  }
+
+  function showToast(msg, type = 'info') {
+    const c = document.getElementById('toast-container');
+    const t = document.createElement('div');
+    t.className = `toast ${type}`;
+    t.textContent = msg;
+    c.appendChild(t);
+    setTimeout(() => t.remove(), 4000);
+  }
+
+  function showResponse(elId, data, ok) {
+    const el = document.getElementById(elId);
+    el.textContent = typeof data === 'string' ? data : JSON.stringify(data, null, 2);
+    el.className = 'response-box visible';
+    el.style.color = ok ? '#7ee787' : '#f87171';
+  }
+
+  async function makePayment(e) {
+    e.preventDefault();
+    const btn = document.getElementById('pay-btn');
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner"></span> Processing…';
+
+    const payload = {
+      bookingId: parseInt(document.getElementById('pay-booking-id').value),
+      amount:    parseInt(document.getElementById('pay-amount').value)
+    };
+
+    try {
+      const res  = await fetch('/api/payment/make', {
+        method:  'POST',
+        headers: authHeaders(),
+        body:    JSON.stringify(payload)
+      });
+      const data = await res.json().catch(() => res.text());
+      showResponse('payment-response', data, res.ok);
+
+      if (res.ok && typeof data === 'object') {
+        showToast('Payment successful! Ticket generated.', 'success');
+        showTicket(data);
+      } else {
+        showToast('Payment failed — check Booking ID and JWT', 'error');
+        document.getElementById('ticket-area').style.display = 'none';
+        document.getElementById('ticket-empty').style.display = 'flex';
+      }
+    } catch (err) {
+      showResponse('payment-response', 'Network error: ' + err.message, false);
+      showToast('Network error', 'error');
+    } finally {
+      btn.disabled = false;
+      btn.innerHTML = '💳 Confirm & Pay';
+    }
+  }
+
+  function showTicket(ticket) {
+    document.getElementById('ticket-empty').style.display = 'none';
+    document.getElementById('ticket-area').style.display = 'block';
+
+    document.getElementById('tk-name').textContent = ticket.passengerName || '—';
+    document.getElementById('tk-seat').textContent = ticket.seatNumber || '—';
+    document.getElementById('tk-flight').textContent = ticket.flightNumber || '—';
+    document.getElementById('tk-id').textContent = '#' + (ticket.id || 'N/A');
+  }
+
+  // Auth check
+  window.addEventListener('load', () => {
+    if (!getToken()) {
+      showToast('JWT token not found. Please login on the Auth page.', 'error');
+    }
+  });
+</script>
+</body>
+</html>
