@@ -2,6 +2,7 @@ package project.Flight_Booking_System.DTO;
 
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -22,6 +23,9 @@ public class FlightRequestDTO {
 
     @NotBlank(message = "Destination is required")
     private String destination;
+
+    @NotEmpty(message = "please set the price of the seats")
+    private Integer pricePerSeat;
 
     @NotNull(message = "Departure time is required")
     private LocalDateTime departureTime;

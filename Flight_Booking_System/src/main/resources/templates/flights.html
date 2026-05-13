@@ -283,21 +283,30 @@
   }
 
   async function addFlight(e) {
-    e.preventDefault();
-    try {
-      const res = await fetch('/api/addFlight', {
-        method: 'POST', headers: authHeaders(),
-        body: JSON.stringify(buildFlightPayload('af-'))
-      });
-      const ok = res.ok;
-      const data = await res.json().catch(() => res.text().then(t => t || 'Flight added successfully'));
-      showResponse('add-response', data, ok);
-      if (ok) { showToast('Flight added!', 'success'); loadFlights(); }
-      else showToast('Failed to add flight', 'error');
-    } catch (err) {
-      showResponse('add-response', 'Network error: ' + err.message, false);
+  e.preventDefault();
+
+  try {
+    const res = await fetch('/api/addFlight', {
+      method: 'POST',
+      headers: authHeaders(),
+      body: JSON.stringify(buildFlightPayload('af-'))
+    });
+
+    const text = await res.text(); // 👈 ONLY ONCE READ
+
+    showResponse('add-response', text, res.ok);
+
+    if (res.ok) {
+      showToast('Flight added!', 'success');
+      loadFlights();
+    } else {
+      showToast('Failed to add flight', 'error');
     }
+
+  } catch (err) {
+    showResponse('add-response', 'Network error: ' + err.message, false);
   }
+}
 
   async function updateFlight(e) {
     e.preventDefault();

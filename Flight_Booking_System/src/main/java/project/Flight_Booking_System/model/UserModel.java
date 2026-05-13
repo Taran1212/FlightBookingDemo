@@ -33,6 +33,10 @@
         @Enumerated(EnumType.STRING)
         private Role role;
 
+        private String otp;
+
+        private boolean emailVerified = false;
+
         @OneToMany(mappedBy = "userModel",cascade = CascadeType.ALL)
         @JsonManagedReference("user-booking")
         private List<Booking> booking = new ArrayList<>();

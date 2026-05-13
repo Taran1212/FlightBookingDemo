@@ -24,6 +24,8 @@ public class Flight {
     @Column(unique = true)
     private String flightNumber;
 
+    private Integer pricePerSeat;
+
     private String source;
 
     private String destination;

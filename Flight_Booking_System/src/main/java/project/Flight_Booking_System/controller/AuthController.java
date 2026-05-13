@@ -16,16 +16,18 @@ public class AuthController {
     private AuthService authService;
 
     @PostMapping("/register")
-    public UserModelResponseDTO register(
-            @Valid @RequestBody UserModelRegisterRequestDTO userModelRequestDTO){
+    public String register(@RequestBody UserModelRegisterRequestDTO dto) {
+        return authService.register(dto);
+    }
 
-        return authService.register(userModelRequestDTO);
+    @PostMapping("/verify-otp")
+    public String verifyOtp(@RequestParam String email,
+                            @RequestParam String otp) {
+        return authService.verifyOtp(email, otp);
     }
 
     @PostMapping("/login")
-    public String login(
-            @Valid @RequestBody UserModelLoginRequestDTO user){
-
-        return authService.login(user);
+    public String login(@RequestBody UserModelLoginRequestDTO dto) {
+        return authService.login(dto);
     }
 }

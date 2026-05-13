@@ -4,7 +4,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
-import project.Flight_Booking_System.DTO.NotificationDTO;
 import project.Flight_Booking_System.DTO.PaymentRequestDTO;
 import project.Flight_Booking_System.DTO.TicketResponseDTO;
 import project.Flight_Booking_System.model.Booking;
@@ -27,7 +26,10 @@ public class PaymentService {
     private TicketService ticketService;
 
     @Autowired
-    private NotificationProducer notificationProducer;
+    private EmailService emailService;
+
+    @Autowired
+    private NotificationService notificationService;
 
     public TicketResponseDTO makePayment(PaymentRequestDTO dto) {
 
@@ -36,17 +38,27 @@ public class PaymentService {
                         new ResponseStatusException(HttpStatus.NOT_FOUND, "Booking not found")
                 );
 
-        Payment existingPayment = paymentRepository.findByBookingId(dto.getBookingId());
-
-        if (existingPayment != null) {
+        if (!"PENDING".equalsIgnoreCase(booking.getStatus())) {
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST,
-                    "Payment already done for this booking"
+                    "Payment allowed only for PENDING bookings"
             );
         }
 
+        Payment existingPayment = paymentRepository.findByBookingId(dto.getBookingId());
+        if (existingPayment != null) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Payment already done"
+            );
+        }
+        int passengerCount = booking.getPassenger().size();
+        int pricePerSeat = booking.getFlight().getPricePerSeat();
+
+        int totalAmount = passengerCount * pricePerSeat;
+
         Payment payment = new Payment();
-        payment.setAmount(dto.getAmount());
+        payment.setAmount(totalAmount);
         payment.setStatus("SUCCESS");
         payment.setPaymentDate(LocalDate.now().toString());
         payment.setBooking(booking);
@@ -55,17 +67,20 @@ public class PaymentService {
 
         booking.setStatus("CONFIRMED");
         booking.setPayment(payment);
-
         bookingRepository.save(booking);
 
         TicketResponseDTO ticket = ticketService.generateTicket(booking);
 
-        NotificationDTO notification = new NotificationDTO(
+        notificationService.createNotification(
                 booking.getUserModel().getId(),
-                "Payment successful! Ticket generated: " + ticket.getTicketNumber()
+                "Payment successful! Ticket: " + ticket.getTicketNumber()
         );
 
-        notificationProducer.sendNotification(notification);
+        emailService.sendEmail(
+                booking.getUserModel().getEmail(),
+                "Payment Successful",
+                "Ticket confirmed. No: " + ticket.getTicketNumber()
+        );
 
         return ticket;
     }

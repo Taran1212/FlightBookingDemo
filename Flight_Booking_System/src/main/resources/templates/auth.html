@@ -4,7 +4,6 @@
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <title>Auth — Flight Booking System</title>
-  <meta name="description" content="Register and login to the Flight Booking System"/>
   <link rel="stylesheet" th:href="@{/css/style.css}"/>
 </head>
 <body>
@@ -16,188 +15,179 @@
     <div class="logo-icon">✈️</div>
     <span>FlightBook</span>
   </a>
-  <ul class="navbar-nav">
-    <li><a th:href="@{/ui}">🏠 Dashboard</a></li>
-    <li><a th:href="@{/ui/auth}" class="active">🔐 Auth</a></li>
-    <li><a th:href="@{/ui/flights}">🛫 Flights</a></li>
-    <li><a th:href="@{/ui/bookings}">📋 Bookings</a></li>
-    <li><a th:href="@{/ui/payment}">💳 Payment</a></li>
-  </ul>
 </nav>
 
 <div class="page-wrapper">
-  <h1 class="page-title">Authentication</h1>
-  <p class="page-subtitle">Register a new account or login to receive a JWT token for protected API endpoints.</p>
+
+  <h1 class="page-title">Authentication System</h1>
+  <p class="page-subtitle">Register → Verify OTP → Login → Redirect</p>
 
   <div class="two-col">
 
-    <!-- ── Register ── -->
+    <!-- ================= REGISTER ================= -->
     <div class="card">
-      <div class="card-title"><span class="icon">📝</span> Register — <code style="font-size:0.8rem;color:var(--accent2);">POST /api/auth/register</code></div>
+      <div class="card-title">📝 Register</div>
 
-      <form id="register-form" onsubmit="doRegister(event)">
-        <div class="form-group">
-          <label for="reg-name">Full Name</label>
-          <input id="reg-name" type="text" placeholder="John Doe" required/>
-        </div>
-        <div class="form-group">
-          <label for="reg-email">Email</label>
-          <input id="reg-email" type="email" placeholder="john@example.com" required/>
-        </div>
-        <div class="form-group">
-          <label for="reg-password">Password</label>
-          <input id="reg-password" type="password" placeholder="••••••••" required/>
-        </div>
-        <div class="form-group">
-          <label for="reg-role">Role</label>
-          <select id="reg-role">
-            <option value="USER">USER</option>
-            <option value="ADMIN">ADMIN</option>
-          </select>
-        </div>
-        <button id="reg-btn" type="submit" class="btn btn-primary w-full">
-          📝 Register Account
-        </button>
+      <form onsubmit="registerUser(event)">
+        <input id="reg-name" placeholder="Name" required class="w-full"/>
+        <input id="reg-email" placeholder="Email" required class="w-full mt-1"/>
+        <input id="reg-password" type="password" placeholder="Password" required class="w-full mt-1"/>
+
+        <select id="reg-role" class="w-full mt-1">
+          <option value="USER">USER</option>
+          <option value="ADMIN">ADMIN</option>
+        </select>
+
+        <button class="btn btn-primary w-full mt-1">Register</button>
       </form>
 
-      <div id="reg-response" class="response-box mt-1"></div>
+      <div id="reg-response" class="response-box"></div>
     </div>
 
-    <!-- ── Login ── -->
+    <!-- ================= LOGIN ================= -->
     <div class="card">
-      <div class="card-title"><span class="icon">🔑</span> Login — <code style="font-size:0.8rem;color:var(--accent2);">POST /api/auth/login</code></div>
+      <div class="card-title">🔑 Login</div>
 
-      <form id="login-form" onsubmit="doLogin(event)">
-        <div class="form-group">
-          <label for="login-email">Email</label>
-          <input id="login-email" type="email" placeholder="john@example.com" required/>
-        </div>
-        <div class="form-group">
-          <label for="login-password">Password</label>
-          <input id="login-password" type="password" placeholder="••••••••" required/>
-        </div>
-        <button id="login-btn" type="submit" class="btn btn-success w-full">
-          🔑 Login
-        </button>
+      <form onsubmit="loginUser(event)">
+        <input id="login-email" placeholder="Email" required class="w-full"/>
+        <input id="login-password" type="password" placeholder="Password" required class="w-full mt-1"/>
+
+        <button class="btn btn-success w-full mt-1">Login</button>
       </form>
 
-      <!-- Token display -->
-      <div id="token-box" class="token-display"></div>
-      <div id="login-response" class="response-box mt-1"></div>
-
-      <!-- Token status -->
-      <div style="margin-top:1rem;" id="token-status-area"></div>
+      <div id="login-response" class="response-box"></div>
     </div>
 
   </div>
+
+  <!-- ================= OTP ================= -->
+  <div class="card section-gap" id="otp-card" style="display:none;">
+    <div class="card-title">🔐 OTP Verification</div>
+
+    <form onsubmit="verifyOtp(event)">
+      <input id="otp-email" placeholder="Email" required class="w-full"/>
+      <input id="otp-code" placeholder="OTP" required class="w-full mt-1"/>
+
+      <button class="btn btn-primary w-full mt-1">Verify OTP</button>
+    </form>
+
+    <div id="otp-response" class="response-box"></div>
+  </div>
+
 </div>
 
 <script>
-  function showToast(msg, type = 'info') {
+
+  function showToast(msg, type='info') {
     const c = document.getElementById('toast-container');
     const t = document.createElement('div');
     t.className = `toast ${type}`;
     t.textContent = msg;
     c.appendChild(t);
-    setTimeout(() => t.remove(), 4000);
+    setTimeout(() => t.remove(), 3000);
   }
 
-  function showResponse(elId, data, ok) {
-    const el = document.getElementById(elId);
-    el.textContent = typeof data === 'string' ? data : JSON.stringify(data, null, 2);
-    el.className = `response-box visible`;
-    el.style.color = ok ? '#7ee787' : '#f87171';
+  function showResponse(id, msg, ok) {
+    const el = document.getElementById(id);
+    el.classList.add("visible");
+    el.style.color = ok ? "#7ee787" : "#f87171";
+    el.textContent = msg;
   }
 
-  async function doRegister(e) {
+  // ================= REGISTER =================
+  async function registerUser(e) {
     e.preventDefault();
-    const btn = document.getElementById('reg-btn');
-    btn.disabled = true;
-    btn.innerHTML = '<span class="spinner"></span> Registering…';
 
     const payload = {
-      name:     document.getElementById('reg-name').value,
-      email:    document.getElementById('reg-email').value,
-      password: document.getElementById('reg-password').value,
-      role:     document.getElementById('reg-role').value
+      name: document.getElementById("reg-name").value,
+      email: document.getElementById("reg-email").value,
+      password: document.getElementById("reg-password").value,
+      role: document.getElementById("reg-role").value
     };
 
-    try {
-      const res  = await fetch('/api/auth/register', {
-        method:  'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body:    JSON.stringify(payload)
-      });
-      const data = await res.json().catch(() => res.text());
-      showResponse('reg-response', data, res.ok);
-      if (res.ok) showToast('Registration successful! Now login.', 'success');
-      else        showToast('Registration failed — see response', 'error');
-    } catch (err) {
-      showResponse('reg-response', 'Network error: ' + err.message, false);
-      showToast('Network error', 'error');
-    } finally {
-      btn.disabled = false;
-      btn.innerHTML = '📝 Register Account';
+    const res = await fetch("/api/auth/register", {
+      method: "POST",
+      headers: {"Content-Type":"application/json"},
+      body: JSON.stringify(payload)
+    });
+
+    const data = await res.text();
+    showResponse("reg-response", data, res.ok);
+
+    if(res.ok){
+      showToast("OTP sent to email", "success");
+
+      document.getElementById("otp-card").style.display = "block";
+      document.getElementById("otp-email").value = payload.email;
+    } else {
+      showToast("Registration failed", "error");
     }
   }
 
-  async function doLogin(e) {
+  // ================= OTP VERIFY =================
+  async function verifyOtp(e) {
     e.preventDefault();
-    const btn = document.getElementById('login-btn');
-    btn.disabled = true;
-    btn.innerHTML = '<span class="spinner"></span> Logging in…';
+
+    const email = document.getElementById("otp-email").value;
+    const otp = document.getElementById("otp-code").value;
+
+    const res = await fetch(`/api/auth/verify-otp?email=${email}&otp=${otp}`, {
+      method: "POST"
+    });
+
+    const data = await res.text();
+    showResponse("otp-response", data, res.ok);
+
+    if(res.ok){
+      showToast("Email verified successfully", "success");
+      document.getElementById("otp-card").style.display = "none";
+    } else {
+      showToast("Invalid OTP", "error");
+    }
+  }
+
+  // ================= LOGIN =================
+  async function loginUser(e) {
+    e.preventDefault();
 
     const payload = {
-      email:    document.getElementById('login-email').value,
-      password: document.getElementById('login-password').value
+      email: document.getElementById("login-email").value,
+      password: document.getElementById("login-password").value
     };
 
-    try {
-      const res  = await fetch('/api/auth/login', {
-        method:  'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body:    JSON.stringify(payload)
-      });
+    const res = await fetch("/api/auth/login", {
+      method: "POST",
+      headers: {"Content-Type":"application/json"},
+      body: JSON.stringify(payload)
+    });
 
-      if (res.ok) {
-        const token = await res.text();
-        localStorage.setItem('jwt', token);
+    const data = await res.text();
 
-        const tokenBox = document.getElementById('token-box');
-        tokenBox.textContent = token;
-        tokenBox.style.display = 'block';
-
-        showToast('Login successful! JWT saved to localStorage.', 'success');
-
-        document.getElementById('token-status-area').innerHTML =
-          '<div style="padding:0.6rem 1rem;background:rgba(16,185,129,0.1);border:1px solid rgba(16,185,129,0.3);border-radius:8px;font-size:0.82rem;color:#6ee7b7;">✅ JWT token stored — you can now use protected endpoints</div>';
-
-        showResponse('login-response', { status: 'success', message: 'Token saved to localStorage' }, true);
-      } else {
-        const text = await res.text();
-        showResponse('login-response', text || 'Login failed', false);
-        showToast('Login failed', 'error');
-      }
-    } catch (err) {
-      showResponse('login-response', 'Network error: ' + err.message, false);
-      showToast('Network error', 'error');
-    } finally {
-      btn.disabled = false;
-      btn.innerHTML = '🔑 Login';
+    if(data === "Email not verified"){
+      showToast("Verify email first", "error");
+      showResponse("login-response", data, false);
+      return;
     }
+
+    if(res.ok){
+      // store JWT only
+      localStorage.setItem("jwt", data);
+
+      showToast("Login successful", "success");
+
+      // redirect to dashboard
+      setTimeout(() => {
+        window.location.href = "/ui";
+      }, 800);
+
+    } else {
+      showToast("Login failed", "error");
+    }
+
+    showResponse("login-response", data, res.ok);
   }
 
-  // On load: show token status
-  window.addEventListener('load', () => {
-    const t = localStorage.getItem('jwt');
-    if (t) {
-      document.getElementById('token-status-area').innerHTML =
-        '<div style="padding:0.6rem 1rem;background:rgba(16,185,129,0.1);border:1px solid rgba(16,185,129,0.3);border-radius:8px;font-size:0.82rem;color:#6ee7b7;">✅ JWT token already in localStorage</div>';
-      const tb = document.getElementById('token-box');
-      tb.textContent = t;
-      tb.style.display = 'block';
-    }
-  });
 </script>
+
 </body>
 </html>

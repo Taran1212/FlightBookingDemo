@@ -11,9 +11,6 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 public class PaymentRequestDTO {
 
-    @NotNull(message = "Amount is required")
-    @Min(value = 1, message = "Amount must be greater than 0")
-    private Integer amount;
 
     @NotNull(message = "Booking id is required")
     private Integer bookingId;

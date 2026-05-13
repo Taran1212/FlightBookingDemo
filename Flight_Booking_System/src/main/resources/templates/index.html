@@ -3,8 +3,7 @@
 <head>
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>Flight Booking System — Dashboard</title>
-  <meta name="description" content="Flight Booking System API showcase dashboard"/>
+  <title>Dashboard — Flight Booking System</title>
   <link rel="stylesheet" th:href="@{/css/style.css}"/>
 </head>
 <body>
@@ -13,124 +12,138 @@
 
 <nav class="navbar">
   <a class="navbar-brand" th:href="@{/ui}">
-    <div class="logo-icon">✈️</div>
-    <span>FlightBook</span>
+    ✈️ FlightBook
   </a>
   <ul class="navbar-nav">
     <li><a th:href="@{/ui}" class="active">🏠 Dashboard</a></li>
     <li><a th:href="@{/ui/auth}">🔐 Auth</a></li>
     <li><a th:href="@{/ui/flights}">🛫 Flights</a></li>
-    <li><a th:href="@{/ui/bookings}">📋 Bookings</a></li>
-    <li><a th:href="@{/ui/payment}">💳 Payment</a></li>
   </ul>
 </nav>
 
 <div class="page-wrapper">
-  <h1 class="page-title">Welcome to Flight Booking System</h1>
-  <p class="page-subtitle">A full-stack Spring Boot REST API showcase. Use the sections below to interact with every endpoint.</p>
 
-  <div class="card" style="margin-bottom:1.5rem; padding: 1rem 1.5rem;">
-    <div class="flex items-center gap-3" style="flex-wrap:wrap;">
-      <div id="token-status-dot" style="width:10px;height:10px;border-radius:50%;background:var(--danger);flex-shrink:0;"></div>
-      <span id="token-status-text" class="text-sm" style="color:var(--text-muted);">Not authenticated — <a th:href="@{/ui/auth}" style="color:var(--accent2);">Login to get your JWT token →</a></span>
-      <button class="btn btn-danger btn-sm" onclick="clearToken()" style="margin-left:auto;">🗑 Clear Token</button>
-    </div>
-  </div>
+  <h1 class="page-title">Available Flights</h1>
 
-  <div class="dashboard-grid">
-
-    <a th:href="@{/ui/auth}" class="dash-card">
-      <div class="dash-card-icon">🔐</div>
-      <h3>Authentication</h3>
-      <p>Register new users and login to receive JWT tokens for API access.</p>
-      <div class="dash-card-arrow">Explore Auth →</div>
-    </a>
-
-    <a th:href="@{/ui/flights}" class="dash-card">
-      <div class="dash-card-icon">🛫</div>
-      <h3>Flight Management</h3>
-      <p>Add, update, delete and search flights. View the full flight inventory in real time.</p>
-      <div class="dash-card-arrow">Manage Flights →</div>
-    </a>
-
-    <a th:href="@{/ui/bookings}" class="dash-card">
-      <div class="dash-card-icon">📋</div>
-      <h3>Bookings</h3>
-      <p>Create bookings with multiple passengers. Each booking is linked to a flight.</p>
-      <div class="dash-card-arrow">Create Booking →</div>
-    </a>
-
-    <a th:href="@{/ui/payment}" class="dash-card">
-      <div class="dash-card-icon">💳</div>
-      <h3>Payment</h3>
-      <p>Process simulated payments for a booking. Receive a ticket on successful payment.</p>
-      <div class="dash-card-arrow">Make Payment →</div>
-    </a>
-
-  </div>
-  <div class="section-gap">
-    <div class="card">
-      <div class="card-title"><span class="icon">📡</span> API Endpoint Reference</div>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>Method</th>
-              <th>Endpoint</th>
-              <th>Description</th>
-              <th>Auth</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr><td><span class="badge badge-success">POST</span></td><td class="font-mono">/api/auth/register</td><td>Register a new user</td><td><span class="badge badge-info">None</span></td></tr>
-            <tr><td><span class="badge badge-success">POST</span></td><td class="font-mono">/api/auth/login</td><td>Login &amp; get JWT token</td><td><span class="badge badge-info">None</span></td></tr>
-            <tr><td><span class="badge badge-success">POST</span></td><td class="font-mono">/api/addFlight</td><td>Add a new flight</td><td><span class="badge badge-warn">JWT</span></td></tr>
-            <tr><td><span class="badge badge-warn">PUT</span></td><td class="font-mono">/api/updateFlight</td><td>Update flight details</td><td><span class="badge badge-warn">JWT</span></td></tr>
-            <tr><td><span class="badge badge-danger">DELETE</span></td><td class="font-mono">/api/deleteFlight/{id}</td><td>Delete a flight by ID</td><td><span class="badge badge-warn">JWT</span></td></tr>
-            <tr><td><span class="badge badge-info">GET</span></td><td class="font-mono">/api/getAllFlights</td><td>List all flights</td><td><span class="badge badge-warn">JWT</span></td></tr>
-            <tr><td><span class="badge badge-info">GET</span></td><td class="font-mono">/api/searchFlight</td><td>Search flights by route</td><td><span class="badge badge-warn">JWT</span></td></tr>
-            <tr><td><span class="badge badge-success">POST</span></td><td class="font-mono">/api/booking/create</td><td>Create a new booking</td><td><span class="badge badge-warn">JWT</span></td></tr>
-            <tr><td><span class="badge badge-success">POST</span></td><td class="font-mono">/api/payment/make</td><td>Process payment for booking</td><td><span class="badge badge-warn">JWT</span></td></tr>
-          </tbody>
-        </table>
-      </div>
+  <div class="card section-gap">
+    <div class="table-wrap">
+      <table>
+        <thead>
+        <tr>
+          <th>ID</th>
+          <th>Flight</th>
+          <th>From</th>
+          <th>To</th>
+          <th>Departure</th>
+          <th>Arrival</th>
+          <th>Seats</th>
+        </tr>
+        </thead>
+        <tbody id="flight-body"></tbody>
+      </table>
     </div>
   </div>
 
 </div>
 
+<!-- 🔥 FLIGHT DETAIL MODAL -->
+<div id="flight-modal" class="modal hidden">
+  <div class="modal-content">
+    <h2 id="m-title">Flight Detail</h2>
+
+    <div id="m-body"></div>
+
+    <button class="btn btn-success w-full mt-1" onclick="goToBooking()">
+      ✈️ Make Booking
+    </button>
+
+    <button class="btn btn-outline w-full mt-1" onclick="closeModal()">
+      Close
+    </button>
+  </div>
+</div>
+
+<style>
+  .modal {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.6);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .modal.hidden { display: none; }
+
+  .modal-content {
+    background: #111827;
+    padding: 1.5rem;
+    border-radius: 12px;
+    width: 400px;
+    border: 1px solid #333;
+  }
+  .modal-content h2 { margin-bottom: 1rem; }
+</style>
+
 <script>
-  function clearToken() {
-    localStorage.removeItem('jwt');
-    updateTokenStatus();
-    showToast('JWT token cleared', 'info');
+
+  let selectedFlight = null;
+
+  function headers() {
+    return {
+      "Content-Type": "application/json",
+      "Authorization": "Bearer " + localStorage.getItem("jwt")
+    };
   }
 
-  function updateTokenStatus() {
-    const token = localStorage.getItem('jwt');
-    const dot  = document.getElementById('token-status-dot');
-    const text = document.getElementById('token-status-text');
-    if (token) {
-      dot.style.background = 'var(--success)';
-      text.innerHTML = '✅ Authenticated — JWT token is stored in localStorage';
-      text.style.color = 'var(--success)';
-    } else {
-      dot.style.background = 'var(--danger)';
-      text.innerHTML = 'Not authenticated — <a href="/ui/auth" style="color:var(--accent2);">Login to get your JWT token →</a>';
-      text.style.color = 'var(--text-muted)';
-    }
+  async function loadFlights() {
+    const res = await fetch("/api/getAllFlights", { headers: headers() });
+    const data = await res.json();
+    render(data);
   }
 
-  function showToast(msg, type = 'info') {
-    const c = document.getElementById('toast-container');
-    const t = document.createElement('div');
-    t.className = `toast ${type}`;
-    t.textContent = msg;
-    c.appendChild(t);
-    setTimeout(() => t.remove(), 3500);
+  function render(data) {
+    const body = document.getElementById("flight-body");
+
+    body.innerHTML = data.map(f => `
+      <tr onclick='openFlight(${JSON.stringify(f)})' style="cursor:pointer;">
+        <td>${f.id}</td>
+        <td>${f.flightNumber}</td>
+        <td>${f.source}</td>
+        <td>${f.destination}</td>
+        <td>${f.departureTime}</td>
+        <td>${f.arrivalTime}</td>
+        <td>${f.availableSeats}/${f.totalSeats}</td>
+      </tr>
+    `).join("");
   }
 
-  updateTokenStatus();
+  function openFlight(f) {
+    selectedFlight = f;
+
+    document.getElementById("m-body").innerHTML = `
+      <p><b>Flight:</b> ${f.flightNumber}</p>
+      <p><b>From:</b> ${f.source}</p>
+      <p><b>To:</b> ${f.destination}</p>
+      <p><b>Departure:</b> ${f.departureTime}</p>
+      <p><b>Arrival:</b> ${f.arrivalTime}</p>
+      <p><b>Seats:</b> ${f.availableSeats}/${f.totalSeats}</p>
+    `;
+
+    document.getElementById("flight-modal").classList.remove("hidden");
+  }
+
+  function closeModal() {
+    document.getElementById("flight-modal").classList.add("hidden");
+  }
+
+  function goToBooking() {
+    localStorage.setItem("selectedFlight", JSON.stringify(selectedFlight));
+    window.location.href = "/ui/bookings";
+  }
+
+  window.onload = loadFlights;
+
 </script>
+
 </body>
 </html>

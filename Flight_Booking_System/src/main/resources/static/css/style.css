@@ -320,3 +320,32 @@ tr:hover td { background: rgba(255,255,255,0.03); }
   display: inline-block;
 }
 @keyframes spin { to { transform: rotate(360deg); } }
+
+.modal {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.7);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  backdrop-filter: blur(6px);
+}
+
+.modal-content {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1.5rem;
+  width: 420px;
+  box-shadow: var(--shadow);
+}
+
+.modal-content p {
+  margin-bottom: 0.5rem;
+  color: var(--text-muted);
+}
+
+tr:hover {
+  background: rgba(99,102,241,0.08);
+  transition: 0.2s;
+}

@@ -65,7 +65,7 @@ public class BookingService {
 
         b1.setUserModel(user);
         b1.setFlight(f1);
-        b1.setStatus("CONFIRMED");
+        b1.setStatus("PENDING");
 
         f1.setAvailableSeats(f1.getAvailableSeats() - passengerCount);
 
